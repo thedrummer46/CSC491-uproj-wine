@@ -1,6 +1,12 @@
 treatment,repeat,split,score,note,seconds
-t7,0,1,0.2,only ok,2.8
-t7,0,2,0.56,only ok,2.8
-t7,0,3,0.14,only ok,2.8
-t7,0,4,0.38,only ok,2.8
-t7,0,5,0.28,only ok,2.8
+t1,1,1,0.46,only ok,4.6
+t2,1,1,0.56,only ok,7.9
+t3,1,1,0.54,only ok,19.1
+t4,1,1,0.32,only ok,16.7
+t5,1,1,0.4,only ok,10.1
+t6,1,1,0.24,only ok,12.2
+t7,0,1,0.2,only ok,4.6
+t7,0,2,0.56,only ok,4.5
+t7,0,3,0.14,only ok,4.5
+t7,0,4,0.38,only ok,4.5
+t7,0,5,0.28,only ok,4.6

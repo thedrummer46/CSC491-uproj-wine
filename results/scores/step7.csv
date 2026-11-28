@@ -1,6 +1,12 @@
 treatment,repeat,split,score,note,seconds
-t7,0,1,82.81,explain ok,1.5
-t7,0,2,92.81,explain ok,1.5
-t7,0,3,87.19,explain ok,1.5
-t7,0,4,84.69,explain ok,1.5
-t7,0,5,82.5,explain ok,1.5
+t1,1,1,100.0,explain ok,1.4
+t2,1,1,,"ValueError: not enough values to unpack (expected 2, got 0)",0.9
+t3,1,1,90.62,explain ok,17.6
+t4,1,1,100.0,explain ok,25.8
+t5,1,1,100.0,explain ok,5.7
+t6,1,1,100.0,explain ok,9.1
+t7,0,1,82.81,explain ok,1.9
+t7,0,2,92.81,explain ok,1.7
+t7,0,3,87.19,explain ok,1.8
+t7,0,4,84.69,explain ok,1.9
+t7,0,5,82.5,explain ok,2.0

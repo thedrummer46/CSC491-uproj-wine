@@ -1,6 +1,12 @@
 treatment,repeat,split,score,note,seconds
-t7,0,1,0.81,novel 12/320 clean; alien caught,10.0
-t7,0,2,0.83,novel 16/320 clean; alien caught,9.8
-t7,0,3,0.79,novel 15/320 clean; alien caught,9.8
-t7,0,4,0.83,novel 15/320 clean; alien caught,9.8
-t7,0,5,0.9,novel 13/320 clean; alien caught,9.6
+t1,1,1,0.81,novel 3/320 clean; alien caught,1.0
+t2,1,1,0.81,novel 3/320 clean; alien caught,3.9
+t3,1,1,0.91,novel 6/320 clean; alien caught,4.1
+t4,1,1,0.9,novel 3/320 clean; alien caught,6.2
+t5,1,1,0.97,novel 4/320 clean; alien caught,1.2
+t6,1,1,0.74,novel 4/320 clean; alien caught,1.6
+t7,0,1,0.81,novel 12/320 clean; alien caught,11.0
+t7,0,2,0.83,novel 16/320 clean; alien caught,11.2
+t7,0,3,0.79,novel 15/320 clean; alien caught,11.0
+t7,0,4,0.83,novel 15/320 clean; alien caught,11.2
+t7,0,5,0.9,novel 13/320 clean; alien caught,11.0
