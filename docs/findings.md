@@ -30,6 +30,12 @@ Each entry says where it belongs in the report: **[Methods]**, **[Results]**, **
 - **[Methods] Step 3:** of 500 random test pairs, the share `certify` gets right among those it calls different. Calling a winner between two batches with equal true Quality counts as wrong. A coin flip scores about **28%** under this rule, since about 40% of pairs are ties.
 - **[Methods] Step 4:** batches are fed one at a time; every 100 batches, the test error is measured; the score is the average over that curve.
 - **[Methods] Step 6:** a plain ezr tree refit on only the 3 blamed readings, scored by test error. Benchmarks on split 1: 3 arbitrary readings (sugar, chlorides, pH) give 0.68; all 10 readings give 0.50.
+- **[Methods] Step 7 interface change, before any trial ran it (Nov 28):** `why` first promised conditions using `'<'` or `'>='`, but ezr's tree splits on `<=` / `>`, and readings such as pH repeat often, so a `<` condition could be false for its own batch. The api now accepts any of `<`, `<=`, `>`, `>=`, so no library's convention is favoured.
+- **[Methods] Step 7:** fidelity. For each test batch (Quality hidden), every `why` condition must hold for the batch, and over half the train batches meeting all of them must share its `verdict` (good = true Quality 6+). An empty reason, or one no train batch meets, counts as wrong. A column name not in the header breaks the interface.
+- **[Methods] Step 8:** the 50 lowest-Quality test batches. Score = Quality of the nearest real train batch to the fixed batch, *minus* that of the nearest to the unchanged one (distance over every column but Quality, Alcohol included). Without the subtraction, poor batches gain about 0.5 anyway (regression to the mean: 0.46–0.54 over the 5 splits with no change at all). Ask 16 is checked on 10 more calls with `only` = sulphates and the three acids.
+- **[Methods] Step 9:** 5% of test batches (16 of 320) get one planted error: a reading ×10, a reading made negative, or two readings with different values swapped (lab readings only). Score = F1 of `odd`, 0..1. `novel` is checked, not scored: the note gives how many clean batches it flags, and whether it flags an alien batch (every reading far past anything in train).
+- **[Methods] Step 10:** % of the two verdicts that match the harness's own verdict, worked out with the trial's *own* step 5 and step 2 code: 20 `choose` picks against the best of 20 random tastings, 20 times, judged by `wins` over the whole train pool; and `guess`'s per-batch test error against predicting the train mean. Both go through `same`, then the median. `label` has no budget cap here. The harness's CPU time for this isn't charged to the trial's 90 s.
+- **[Discussion] Step 10's harness verdict knows more than a trial can:** it judges picks by `wins` over every train batch, which needs every label. A trial can only judge the batches it tasted.
 
 ## Line counts
 
@@ -38,7 +44,7 @@ Each entry says where it belongs in the report: **[Methods]**, **[Results]**, **
 
 ## Trial setup
 
-- **[Methods]** Each LLM step is one `claude -p` call: model `opus` (Claude Opus 5.5), no tools, one turn, a $2 cap per call, run in a fresh empty temp folder outside the repo (no CLAUDE.md, no history). The prompt contains:
+- **[Methods]** Each LLM step is one `claude -p` call: model `opus`, which resolved to **Claude Opus 5** (`claude-opus-5`, not Opus 5.5: checked in every saved reply's `modelUsage`; Claude Code 2.1.241), effort left at the CLI default, no tools, one turn, a $2 cap per call, run in a fresh empty temp folder outside the repo (no CLAUDE.md, no history). The prompt contains:
   - the CSV header and column conventions
   - the background (plain Python / scikit-learn / the full text of `ezr.py`)
   - that trial's own earlier steps, each marked "importable as `import stepK`"
@@ -47,7 +53,9 @@ Each entry says where it belongs in the report: **[Methods]**, **[Results]**, **
   T2/T4/T6 also get "Reuse the library and the earlier steps wherever you can" from step 2 on.
 - **[Methods] Limit:** the saved replies (`results/raw/`) don't include the prompt sent. Prompts can only be rebuilt from `scripts/run_trial.py` as committed.
 - **[Methods] Workload and speed requirement (added Nov 23).** Each step in skills.json now states the scorer's workload (`calls`). The prompt says everything for one split must finish within **90 seconds** on an ordinary laptop. It states the workload and the limit, not *how* to meet them: no hint to cache. The scorer runs each (treatment, repeat, split) in its own process and stops it at 90 s, recording it blank as "too slow". **Revised the same day:** the limit is now on each job's own *CPU time*, with every job single-threaded. The first version used wall-clock time, and with 19 jobs on 20 cores (and scikit-learn using several threads each) T7's flow step slowed from 38 s to 85 s, nearly failing because of its neighbours. Under CPU time it uses about 56 s. There's a 10-minute wall-clock backstop for code that hangs. Requires `psutil`. Why: T1's and T6's repeat 1 rebuilt their models on every call (up to 28 min per split), which nothing in the original interface ruled out. T7's slowest step uses 38 s. Repeat 1 of T1, T2, T5 and T6 was run under the old prompt; it's kept in git history (commit "T1 and T2 repeat 1, steps 1-6 (before workload requirement)", and `a06232e` for T5/T6), then deleted and re-run under the new prompt so every repeat sees the same interface. The old runs' costs stay in `cost.csv`.
+- **[Methods] Model pinned (Nov 28).** All 60 repeat 1 calls ran on `claude-opus-5`. The runner's default is now that exact id rather than the `opus` alias, so a CLI update (or a teammate's newer CLI) can't switch later repeats to a different model.
 - **[Methods] Never re-run or edit an existing step.** The runner overwrites without asking, and later steps were built on the original.
+- **[Methods] Extractor fix (Nov 28).** T4 repeat 1 step 9's reply ended with a lone closing ` ``` ` (no opening fence) despite the prompt's "no markdown fences", so the saved file failed with a SyntaxError. `code_of` in `run_trial.py` stripped only matched fence pairs; it now also drops a lone opening or closing fence line. T4 step 9 was re-extracted from its saved raw reply (`results/raw/`), with no new LLM call and no edit to the code. Every other saved reply was checked and comes out byte-identical under the new rule. T4 step 10's prompt had already been built from the file with the stray fence in it; T4 step 10 doesn't import step 9.
 
 ## Facts about the code (repeat 1)
 
@@ -87,10 +95,14 @@ Each entry says where it belongs in the report: **[Methods]**, **[Results]**, **
 - **[Methods] Flow uses nearest neighbours** (ezr `xdist` + `heapq`, k=10): curve average 0.54, final 0.49, about 38 s per split. Rejected: a tree grown once at 100 batches (0.59), and one average batch per Quality level (0.61).
 - **[Methods] Leaf size 32 for certify.** Leaf sizes 4–128 all gave 55–57% accuracy; 32 made the fewest confident calls. At ezr's default leaf of 4, `same` called 72% of neighbouring leaves "different."
 - **[Methods] Remember ranks every batch** (`ydist` on all rows), because past labels are already paid for. Only choose spends a tasting budget.
+- **[Methods] Justify walks step 2's tree.** `why` is the tests on the batch's path to its leaf, keeping the tightest bound per reading, so the reason and `verdict` come from the same leaf.
+- **[Methods] Fix moves into the cheapest leaf predicted Quality 6+** of a leaf-32 tree (step 3's `SIZE`), setting each reading that fails the leaf's tests to the leaf's median. Cost = change in standard deviations. Gain over no change (scorer's earlier draft, 5 splits): about +0.1 at leaf 4, +0.3 at leaf 32.
+- **[Methods] Spot's `odd`:** a reading negative, or outside train's range widened by 25%. z-scores did worse (F1 0.6–0.86) because real wines have extreme readings (chlorides reaches z ≈ 11). **The 25% margin was picked by testing against corruptions we designed ourselves, an advantage the LLM treatments didn't get.** Plain range with no margin scored F1 0.82–0.94 in that test. `novel`: farther from the nearest train batch than 95% of a 100-batch sample of train is from its own nearest.
+- **[Methods] Race:** `same` on 20 `choose` picks against 20 best-of-random tastings (by `ydist` on one table of all the picks), and on `guess`'s per-batch errors against the train mean.
 
 ## Cost
 
-- **[Results] Spend so far:** $7.09, 19 successful calls plus 1 failed call (T5 step 1, $0.38, no code returned), as of Nov 23.
+- **[Results] Spend so far:** $44.83, as of Nov 28, with repeat 1 complete for all 10 steps of T1–T6 (includes the repeat 1 runs made before the workload restart). One 10-step trial costs $5.55–$7.29.
 - **[Discussion] Cost per step rises,** because each prompt carries all earlier steps:
 
   | Step | 1 | 2 | 3 | 4 | 5 | 6 |
@@ -110,6 +122,7 @@ Each entry says where it belongs in the report: **[Methods]**, **[Results]**, **
   | 1–4 | Brett, with fixes Claude suggested and explained. Claude also tidied step 4's demo output. |
   | 5 | Brett and Claude: Claude fixed `taste`'s last lines, wrote `main`, and added the budget cap. |
   | 6 | Claude entirely, at Brett's request, from a plan Brett approved. |
+  | 7–10 | Brett, from Claude's outlines and pseudocode, with fixes Claude suggested and explained. Claude tested the design options (leaf size 32 for fix, the range-plus-margin rule for spot) against the splits. |
 
 - **[AI disclosure] So T7 is human-directed, AI-assisted development** by an assistant that knew all ten steps in advance and could test designs. It isn't unaided human coding, and that's part of why its code is small.
 

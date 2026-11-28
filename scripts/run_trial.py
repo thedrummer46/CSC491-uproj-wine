@@ -63,7 +63,12 @@ def prompt(t, step, repeat, spec):
 
 def code_of(text):
     m = re.search(r"```(?:python)?\n(.*?)```", text, re.S)  # strip fences if it added them
-    return (m.group(1) if m else text).strip() + "\n"
+    lines = (m.group(1) if m else text).strip().splitlines()
+    if lines and lines[0].startswith("```"):   # a lone opening fence
+        lines = lines[1:]
+    if lines and lines[-1].strip() == "```":   # a lone closing fence
+        lines = lines[:-1]
+    return "\n".join(lines).strip() + "\n"
 
 def spent():
     if not COST.exists():
@@ -83,7 +88,7 @@ def main():
     a.add_argument("--t", type=int, required=True, choices=TREATMENTS)
     a.add_argument("--step", type=int, required=True)
     a.add_argument("--repeat", type=int, default=1)
-    a.add_argument("--model", default="opus")
+    a.add_argument("--model", default="claude-opus-5")  # pinned: what "opus" meant for every repeat 1 call
     a.add_argument("--max-call", type=float, default=2.0)  # $ cap for one call
     a.add_argument("--cap", type=float, default=30.0)      # $ cap for everything in cost.csv
     a.add_argument("--dry", action="store_true")           # print the prompt, spend nothing
@@ -95,6 +100,9 @@ def main():
         return print(text)
     if spent() >= x.cap:
         sys.exit(f"stop: ${spent():.2f} spent, cap is ${x.cap:.2f}")
+    dest = ROOT / "treatments" / f"t{x.t}" / f"r{x.repeat:02d}" / f"step{x.step}.py"
+    if dest.exists():  # never re-run a step: later steps were built on it
+        sys.exit(f"stop: {dest.relative_to(ROOT)} already exists")
 
     claude = shutil.which("claude") or sys.exit("claude not found on PATH")
     fresh = tempfile.mkdtemp(prefix="trial-")  # outside the repo: no CLAUDE.md, no history
@@ -112,9 +120,10 @@ def main():
         sys.exit(f"claude failed:\n{r.stderr or r.stdout}")
 
     code = code_of(out.get("result", ""))
-    dest = ROOT / "treatments" / f"t{x.t}" / f"r{x.repeat:02d}" / f"step{x.step}.py"
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(code, encoding="utf-8")
+    failed = out.get("is_error", False) or not code.strip()
+    if not failed:  # a refused or empty reply (e.g. usage limit) leaves no step file
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(code, encoding="utf-8")
     raw = ROOT / "results" / "raw" / f"t{x.t}-r{x.repeat:02d}-step{x.step}.json"
     raw.parent.mkdir(parents=True, exist_ok=True)
     raw.write_text(r.stdout, encoding="utf-8")  # full reply, for debugging
@@ -130,9 +139,9 @@ def main():
     print(f"t{x.t} r{x.repeat:02d} step{x.step}: {loc} loc, {tin}+{u.get('output_tokens',0)} tokens, "
           f"${out.get('total_cost_usd',0):.3f}, {secs}s -> {dest.relative_to(ROOT)}")
     print(f"total spent so far: ${spent():.2f}")
-    if not code.strip():
-        print(f"WARNING: no code came back (subtype={out.get('subtype')}). "
-              f"See {raw.relative_to(ROOT)}")
+    if failed:  # nonzero exit, so a chain of steps stops here and can resume later
+        sys.exit(f"FAILED: no code saved (subtype={out.get('subtype')}): "
+                 f"{str(out.get('result', ''))[:200]}  See {raw.relative_to(ROOT)}")
 
 if __name__ == "__main__":
     main()
