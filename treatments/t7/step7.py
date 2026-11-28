@@ -13,7 +13,7 @@ def why(train, row):
 	while node.kids:
 		yes = node.go(row)
 		op = '<=' if yes else '>'
-		key = (tbl.names[node.at], op)
+		key = (train[0][node.at], op)
 		pos = tight.get(key, node.v)
 		tight[key] = min(node.v, pos) if op == '<=' else max(node.v, pos)
 		node = node.kids[0 if yes else 1]
@@ -24,7 +24,7 @@ def explain(train, row):
 	v = verdict(train, row)
 	q = guess(train, row)
 	words = {'<=': 'at most', '>': 'above'}
-	reasons = [f"{name} {words[op]} {bound:g}" for name, op, bound in why(train, row)[:3]]
+	reasons = [f"{name.rstrip('+-')} {words[op]} {bound:g}" for name, op, bound in why(train, row)[:3]]
 	return f"Predicted {v} (Quality about {q:.1f}) because " + " and ".join(reasons)
 
 def main(file):

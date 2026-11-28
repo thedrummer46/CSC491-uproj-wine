@@ -9,8 +9,9 @@ crashes, breaks the interface, or takes over 90 s on one split scores blank
 and keeps its reason -- broken stays broken. Writes results/scores/stepN.csv and prints it.
 Harness code: used to SCORE treatments, never shown to them.
 """
-import csv, importlib, json, random, re, sys
+import csv, importlib, json, operator, random, re, sys
 from pathlib import Path
+from statistics import median
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "lib"))  # treatments `import ezr`, so we do too
@@ -207,7 +208,165 @@ def step6(m, train, test, k=3):
     return refit(got, train, test), (", ".join(got) + ("" if ok else "; dragging WRONG"))
 
 
-SCORERS = {1: step1, 2: step2, 3: step3, 4: step4, 5: step5, 6: step6}
+OPS = {"<": operator.lt, "<=": operator.le, ">": operator.gt, ">=": operator.ge}
+
+
+def step7(m, train, test):
+    """Fidelity (higher is better): % of test batches (Quality+ hidden) whose
+    why() conditions all hold for the batch AND pick out train batches that
+    mostly (over half) share the batch's verdict(), 'good' meaning a true
+    Quality+ of 6 or more. An empty reason, or one no train batch meets,
+    counts as wrong. Ask 11 (explain) is checked: note says if it returns
+    text."""
+    names, at = test[0], test[0].index("Quality+")
+    usable = {n: i for i, n in enumerate(names) if n != "Quality+"}
+    right = 0
+    for r in test[1:]:
+        b = blind(names, r)
+        v = m.verdict(train, b)
+        if v not in ("good", "poor"):
+            raise ValueError(f"verdict returned {v!r}")
+        conds = []
+        for c in m.why(train, b):
+            name, op, x = c
+            if name not in usable or op not in OPS:
+                raise ValueError(f"why returned condition {tuple(c)!r}")
+            conds.append((usable[name], OPS[op], float(x)))
+        meets = [t for t in train[1:] if all(f(t[i], x) for i, f, x in conds)]
+        share = sum((t[at] >= 6) == (v == "good") for t in meets) / (len(meets) or 1)
+        right += bool(conds) and all(f(b[i], x) for i, f, x in conds) and share > 0.5
+    ok = all(isinstance(e, str) and e.strip()
+             for e in (m.explain(train, blind(names, r)) for r in test[1:4]))
+    return 100 * right / (len(test) - 1), "explain ok" if ok else "explain WRONG"
+
+
+ACIDS = ["Sulphates", "Fixedacidity", "Volatileacidity", "Citricacid"]  # ask 16
+
+
+def step8(m, train, test, n=50, checks=10):
+    """Mean gain in true Quality+ (higher is better) over the N lowest-Quality
+    test batches (Quality+ hidden): Quality+ of the nearest real train batch
+    to the fixed batch, minus that of the nearest to the batch as it was.
+    The real batch stands in for a lab; subtracting the as-it-was neighbour
+    removes the gain poor batches get anyway from regression to the mean.
+    Changing anything but a lab reading breaks the interface. Ask 16 is
+    checked on CHECKS more calls with only=ACIDS: note says if they kept to
+    those columns."""
+    names, at = train[0], train[0].index("Quality+")
+    readings = {k: i for i, k in enumerate(names) if k[-1] not in "+-"}
+    tbl = ezr.Tbl([[k if k == "Quality+" else k.rstrip("+-") for k in names]] + train[1:])
+    def nearest(row):  # distance over every column but Quality+, Alcohol included
+        return min(tbl.rows, key=lambda t: ezr.xdist(tbl, row, t))[at]
+    def moved(row, only=None):
+        change = m.fix(train, row, only)
+        if not set(change) <= set(readings):
+            raise ValueError(f"fix changed {sorted(set(change) - set(readings))}")
+        new = list(row)
+        for k, v in change.items():
+            new[readings[k]] = float(v)
+        return new, change
+    worst = [blind(names, r) for r in sorted(test[1:], key=lambda r: r[at])]
+    gain = sum(nearest(moved(b)[0]) - nearest(b) for b in worst[:n]) / n
+    ok = all(set(moved(b, ACIDS)[1]) <= set(ACIDS) for b in worst[:checks])
+    return gain, "only ok" if ok else "only WRONG"
+
+
+def corrupt(rng, row, cols):
+    "ROW with one planted error: a reading x10, a reading made negative, or two readings swapped."
+    r, kind = list(row), rng.randrange(3)
+    if kind == 0:
+        i = rng.choice([c for c in cols if r[c]])
+        r[i] *= 10
+    elif kind == 1:
+        i = rng.choice(cols)
+        r[i] = -r[i] if r[i] else -1
+    else:
+        i, j = rng.sample([c for c in cols], 2)
+        while r[i] == r[j]:
+            i, j = rng.sample([c for c in cols], 2)
+        r[i], r[j] = r[j], r[i]
+    return r
+
+
+def step9(m, train, test, share=0.05):
+    """F1 (0..1, higher is better) of odd() at flagging the SHARE of test
+    batches (Quality+ hidden) given one planted error (see corrupt), among
+    clean ones. Ask 18 (novel) is checked, not scored: note gives how many
+    clean batches it calls novel, and whether it catches an alien batch
+    (every reading far beyond anything in train)."""
+    names = test[0]
+    cols = [i for i, k in enumerate(names) if k[-1] not in "+-"]
+    rng = random.Random(1)
+    rows = [blind(names, r) for r in test[1:]]
+    bad = set(rng.sample(range(len(rows)), max(1, round(share * len(rows)))))
+    tp = fp = fn = new = 0
+    for k, r in enumerate(rows):
+        flag = bool(m.odd(train, corrupt(rng, r, cols) if k in bad else r))
+        tp += flag and k in bad
+        fp += flag and k not in bad
+        fn += not flag and k in bad
+        new += bool(m.novel(train, r))
+    alien = list(rows[0])
+    for c in cols:
+        alien[c] = 3 * max(t[c] for t in train[1:]) + 1
+    caught = bool(m.novel(train, alien))
+    return (2 * tp / (2 * tp + fp + fn),
+            f"novel {new}/{len(rows)} clean; alien " + ("caught" if caught else "MISSED"))
+
+
+ALLOW = lambda secs: None  # job() swaps in a hook: harness CPU time not charged to the trial
+
+
+def race(ours, theirs, big):
+    "The harness's own verdict: 'same' unless `same` says otherwise, then by median."
+    if ezr.same(ours, theirs):
+        return "same"
+    a, b = median(ours), median(theirs)
+    return "better" if (a > b if big else a < b) else "worse"
+
+
+def step10(m, train, test, budget=20, repeats=20):
+    """% of race's two verdicts that match the harness's own `same` verdict
+    on the same question, worked out with this trial's own step 5 and step 2
+    code (higher is better):
+      vs_random:   REPEATS choose() picks vs the best of BUDGET random
+                   tastings, REPEATS times, judged by `wins` over train;
+      vs_baseline: guess()'s per-batch error on test (Quality+ hidden) vs
+                   always predicting train's mean Quality+.
+    label() has no budget cap here: racing means tasting many times. The
+    harness's CPU time running the trial's choose and guess isn't counted
+    against its limit."""
+    import time
+    t0 = time.process_time()
+    keep = {k: v for k, v in sys.modules.items() if re.fullmatch(r"step\d+", k)}
+    folder = Path(m.__file__).parent
+    s5, s2 = load(folder, 5), load(folder, 2)
+    for k in [k for k in sys.modules if re.fullmatch(r"step\d+", k)]:
+        del sys.modules[k]
+    sys.modules.update(keep)       # m's own imports, as they were
+    win = ezr.wins(ezr.Tbl(train))
+    def pick():
+        rows, label, _ = hide_goals(train)
+        return win(s5.choose(rows, label, budget))
+    want_r = race([pick() for _ in range(repeats)],
+                  [max(win(r) for r in random.sample(train[1:], budget)) for _ in range(repeats)],
+                  big=True)
+    names, at = test[0], test[0].index("Quality+")
+    mu = sum(r[at] for r in train[1:]) / (len(train) - 1)
+    want_b = race([abs(float(s2.guess(train, blind(names, r))) - r[at]) for r in test[1:]],
+                  [abs(mu - r[at]) for r in test[1:]], big=False)
+    ALLOW(time.process_time() - t0)
+    rows, label, _ = hide_goals(train)
+    got_r, got_b = m.vs_random(rows, label, budget), m.vs_baseline(train, test)
+    for g in (got_r, got_b):
+        if g not in ("better", "same", "worse"):
+            raise ValueError(f"race returned {g!r}")
+    return (50 * (got_r == want_r) + 50 * (got_b == want_b),
+            f"random {got_r} (harness {want_r}); baseline {got_b} (harness {want_b})")
+
+
+SCORERS = {1: step1, 2: step2, 3: step3, 4: step4, 5: step5, 6: step6,
+           7: step7, 8: step8, 9: step9, 10: step10}
 
 
 #-- main -----------------------------------------------------
@@ -232,13 +391,19 @@ def job(step, folder, i, conn):
     send back (score, note, CPU seconds). Runs alone, so a slow step can be
     stopped."""
     import time
+    global ALLOW
+    extra = [0.0]
+    def allow(secs):  # tell the parent: this much CPU was the harness's, not the trial's
+        extra[0] += secs
+        conn.send(("extra", secs))
+    ALLOW = allow
     try:
         m = load(Path(folder), step)
         random.seed(1)
         val, note = SCORERS[step](m, *splits()[i])
-        conn.send((round(val, 2), note, round(time.process_time(), 1)))
+        conn.send((round(val, 2), note, round(time.process_time() - extra[0], 1)))
     except Exception as e:
-        conn.send(("", f"{type(e).__name__}: {e}", round(time.process_time(), 1)))
+        conn.send(("", f"{type(e).__name__}: {e}", round(time.process_time() - extra[0], 1)))
     conn.close()
 
 
@@ -263,15 +428,19 @@ def score(step, limit=LIMIT, workers=None):
             proc = mp.Process(target=job, args=(step, str(key[2]), key[3], child))
             proc.start()
             child.close()
-            running[key] = (proc, parent, time.time(), [0.0])
-        for key, (proc, parent, t0, used) in list(running.items()):
+            running[key] = (proc, parent, time.time(), [0.0], [0.0])
+        for key, (proc, parent, t0, used, extra) in list(running.items()):
             used[0] = max(used[0], cpu(proc))      # last reading before exit
-            secs = round(used[0], 1)
+            secs = round(used[0] - extra[0], 1)
             if parent.poll():
-                done[key] = parent.recv()
+                msg = parent.recv()
+                if msg[0] == "extra":              # harness time: not the trial's
+                    extra[0] += msg[1]
+                    continue
+                done[key] = msg
             elif not proc.is_alive():
                 done[key] = ("", "crashed without an error message", secs)
-            elif used[0] > limit or time.time() - t0 > WALL:
+            elif used[0] - extra[0] > limit or time.time() - t0 > WALL:
                 proc.terminate()
                 done[key] = ("", f"too slow (>{limit} CPU s)", secs)
             else:

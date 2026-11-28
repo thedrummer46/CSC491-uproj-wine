@@ -1,0 +1,6 @@
+treatment,repeat,split,score,note,seconds
+t7,0,1,50,random better (harness same); baseline better (harness better),2.1
+t7,0,2,100,random better (harness better); baseline better (harness better),2.0
+t7,0,3,50,random better (harness same); baseline better (harness better),2.0
+t7,0,4,100,random same (harness same); baseline better (harness better),2.0
+t7,0,5,100,random same (harness same); baseline better (harness better),2.0

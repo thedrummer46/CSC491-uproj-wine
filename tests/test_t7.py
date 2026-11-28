@@ -183,3 +183,70 @@ def test_step1_scores_on_every_split():
     for train, test in score.splits():
         val, note = score.step1(m, train, test)
         assert val > 0 and note == "summary ok"
+
+
+#-- step 7: justify -------------------------------------------
+def test_why_holds_for_the_batch_and_names_real_columns():
+    m = step(7)
+    train, test = score.splits()[0]
+    names = test[0]
+    for r in test[1:21]:
+        b = score.blind(names, r)
+        assert m.verdict(train, b) in ("good", "poor")
+        c = m.why(train, b)
+        assert c
+        for name, op, x in c:
+            assert name in names and name != "Quality+"
+            assert score.OPS[op](b[names.index(name)], x)
+
+
+def test_justify_is_faithful_and_explains_in_words():
+    m = step(7)
+    train, test = score.splits()[0]
+    val, note = score.step7(m, train, test)
+    assert val > 75 and note == "explain ok"
+
+
+#-- step 8: fix -----------------------------------------------
+def test_fix_changes_only_readings_and_respects_only():
+    m = step(8)
+    train, test = score.splits()[0]
+    readings = {n for n in train[0] if n[-1] not in "+-"}
+    poor = [score.blind(test[0], r) for r in test[1:] if r[-1] < 6][:5]
+    for b in poor:
+        assert set(m.fix(train, b)) <= readings
+        assert set(m.fix(train, b, score.ACIDS)) <= set(score.ACIDS)
+
+
+def test_fix_beats_doing_nothing():
+    m = step(8)
+    gains = [score.step8(m, train, test)[0] for train, test in score.splits()]
+    assert sum(gains) / len(gains) > 0
+
+
+#-- step 9: spot ----------------------------------------------
+def test_odd_catches_a_typo_and_novel_an_alien():
+    m = step(9)
+    train, test = score.splits()[0]
+    clean = score.blind(test[0], test[1])
+    typo = list(clean)
+    typo[0] *= 10
+    assert not m.odd(train, clean) and m.odd(train, typo)
+    alien = [v * 100 if isinstance(v, (int, float)) else v for v in clean]
+    assert m.novel(train, alien)
+
+
+def test_spot_flags_planted_errors():
+    m = step(9)
+    train, test = score.splits()[0]
+    val, note = score.step9(m, train, test)
+    assert val > 0.6 and "caught" in note
+
+
+#-- step 10: race ---------------------------------------------
+def test_race_beats_the_mean_and_answers_random():
+    m = step(10)
+    train, test = score.splits()[0]
+    rows, label, _ = score.hide_goals(train)
+    assert m.vs_random(rows, label) in ("better", "same", "worse")
+    assert m.vs_baseline(train, test) == "better"

@@ -1,0 +1,6 @@
+treatment,repeat,split,score,note,seconds
+t7,0,1,0.2,only ok,2.8
+t7,0,2,0.56,only ok,2.8
+t7,0,3,0.14,only ok,2.8
+t7,0,4,0.38,only ok,2.8
+t7,0,5,0.28,only ok,2.8
