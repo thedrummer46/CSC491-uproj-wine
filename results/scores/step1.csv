@@ -1,12 +1,18 @@
 treatment,repeat,split,score,note,seconds
 t1,1,1,100.0,summary WRONG,0.3
+t1,2,2,81.25,summary ok,0.3
 t2,1,1,75.0,summary ok,0.3
+t2,2,2,,ValueError: remember returned 17 rows; want 1..16,0.3
 t3,1,1,75.0,summary ok,0.3
-t4,1,1,56.25,summary ok,0.4
+t3,2,2,81.25,summary ok,0.3
+t4,1,1,56.25,summary ok,0.3
+t4,2,2,75.0,summary ok,0.3
 t5,1,1,100.0,summary ok,0.3
-t6,1,1,100.0,summary ok,0.3
-t7,0,1,100.0,summary ok,0.4
+t5,2,2,100.0,summary ok,0.3
+t6,1,1,100.0,summary ok,0.4
+t6,2,2,100.0,summary ok,0.3
+t7,0,1,100.0,summary ok,0.3
 t7,0,2,100.0,summary ok,0.3
 t7,0,3,100.0,summary ok,0.3
 t7,0,4,100.0,summary ok,0.3
-t7,0,5,100.0,summary ok,0.4
+t7,0,5,100.0,summary ok,0.3

@@ -156,10 +156,14 @@ def hide_goals(rows):
     goals = [i for i, n in enumerate(names) if n[-1] in "+-"]
     hidden = [["?" if i in goals else v for i, v in enumerate(r)] for r in rows[1:]]
     real = {id(h): r for h, r in zip(hidden, rows[1:])}
+    same_cells = {}  # a copy of a hidden row is still "the same batch"
+    for h, r in zip(hidden, rows[1:]):
+        same_cells.setdefault(tuple(v for i, v in enumerate(h) if i not in goals), r)
     calls = [0]
     def label(h):
         calls[0] += 1
-        return list(real[id(h)])
+        r = real.get(id(h)) or same_cells[tuple(v for i, v in enumerate(h) if i not in goals)]
+        return list(r)
     return [names] + hidden, label, calls
 
 
