@@ -32,6 +32,10 @@ Each demo runs with one command, from the repo root. The demos run our hand-writ
 | 4    | flow: learn as batches arrive, and flag which are worth tasting | `python scripts/demo.py 7 4` |
 | 5    | choose: taste only 20 batches, pick the best (high Quality, low alcohol) | `python scripts/demo.py 7 5` |
 | 6    | blame: which readings matter most, and what's off in poor batches | `python scripts/demo.py 7 6` |
+| 7    | justify: a plain-English reason for each verdict | `python scripts/demo.py 7 7` |
+| 8    | fix: the smallest chemistry change that lifts a poor batch | `python scripts/demo.py 7 8` |
+| 9    | spot: flag a lab sheet with a typo, and a batch unlike any before | `python scripts/demo.py 7 9` |
+| 10   | race: are our picks better than random tasting, and our guesses better than the mean? | `python scripts/demo.py 7 10` |
 
 ## Scoring
 
@@ -47,7 +51,17 @@ Each treatment and split is scored in its own process, several at a time. Anythi
 python scripts/newcode.py > results/newcode.csv
 ```
 
-For each `stepN` tag, this counts the lines in every treatment's `stepN.py` as it was at that tag ("cloc per tag"), averaged over repeats, along with that step's share of the treatment's code so far. That data feeds the Results histogram.
+For each `stepN` tag, this counts the lines in every treatment's `stepN.py` as it was at that tag ("cloc per tag"), averaged over repeats, along with that step's share of the treatment's whole ladder (steps 1–10), the spec's "% new code".
+
+## Results figures and tables
+
+```sh
+python scripts/histogram.py        # results/newcode.png, .pdf: % new code per step
+python scripts/ranks.py > results/ranks.md   # `same` rank tables, every step
+python scripts/report_tables.py    # report/tables.tex
+```
+
+The report is `report/report.tex` (ACM `acmart`); build it with `latexmk -pdf report.tex` in `report/`.
 
 ## License
 

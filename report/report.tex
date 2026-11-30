@@ -1,0 +1,164 @@
+\documentclass[acmsmall,nonacm,screen]{acmart}
+\usepackage{booktabs}
+\input{tables}
+\setlength{\tabcolsep}{4pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\captionsetup{skip=3pt}
+
+\title{Does Factoring Shrink the Code? Ten Winemaker Skills, Seven Ways}
+
+\author{Brett Perkins}
+\author{Makayla Harman}
+\author{Tyler Mitchell}
+\affiliation{\institution{NC State University}\country{USA}}
+\renewcommand{\shortauthors}{Perkins, Harman and Mitchell}
+\authorsaddresses{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Repository:} \url{https://github.com/thedrummer46/CSC491-uproj-wine}
+(steps tagged \texttt{step1}--\texttt{step10}; one-command demos in the README; \texttt{pytest} runs the tests).
+
+\section{Hypotheses}
+
+\begin{quote}\small
+\textbf{The Timm hypothesis.} Neuro-symbolic systems improve when their symbolic half is factored into
+small reusable structures. The ten skills are synonyms: one machine (cluster, tree, leaf) wearing ten
+hats. Hence an LLM, or a human, extends a well-factored library with less new code, and fewer errors,
+than a monolithic one.
+
+\textbf{The rival.} The ten skills are ten separate problems. Factoring buys nothing: skill $i{+}1$
+costs about the same whoever writes it, and whatever library sits underneath.
+\end{quote}
+
+Our client is a winemaker. Every batch has a lab sheet of cheap chemistry readings; learning how
+good it really is needs a slow, costly tasting panel. Our data is MOOT's \texttt{Wine\_quality.csv}:
+1599 batches, 10 lab readings, and two goals, \texttt{Quality+} (panel score) and \texttt{Alcohol-}.
+\emph{Win conditions.} The Timm hypothesis wins if each treatment's share of new code falls from step to
+step (later steps \texttt{same}-tested smaller than earlier ones), and if the factored library (ezr),
+and the instruction to reuse, give less new code and fewer failures. The rival wins if the shares stay
+flat (about 10\% a step) and the library or the instruction makes no difference.
+
+\section{Requirements}
+
+Twenty asks in the winemaker's words, two per skill, in step order (\texttt{docs/requirements.md}):
+\begin{enumerate}\footnotesize\setlength{\itemsep}{0pt}
+\item[\textbf{remember}] (1) ``Out of all our past batches, show me the handful that were truly exceptional.''
+  (2) ``Give me a quick picture of a normal batch from our cellar.''
+\item[\textbf{guess}] (3) ``Before the panel sits, estimate what score this new batch will get from its lab sheet alone.''
+  (4) ``Group our batches into a few kinds, and tell me what score to expect from each kind.''
+\item[\textbf{certify}] (5) ``When you say batch A will beat batch B, tell me whether that's a real difference or just tasting noise.''
+  (6) ``How often are your score estimates right on batches you've never seen before?''
+\item[\textbf{flow}] (7) ``As each new batch comes off the line, tell me right away whether it's worth sending to the panel.''
+  (8) ``Keep sharpening your sense of what makes a good batch as this season's scores come in, without starting over.''
+\item[\textbf{choose}] (9) ``The panel can only taste 20 batches this month. Which 20 should they taste to find our best wine?''
+  (10) ``Find me a batch that scores high but stays low in alcohol, while tasting as few batches as possible.''
+\item[\textbf{blame}] (11) ``Our low-scoring batches: which lab readings are dragging them down?''
+  (12) ``Which two or three readings matter most for whether a batch scores well?''
+\item[\textbf{justify}] (13) ``This batch was flagged as poor. Explain why in words my cellar staff will understand.''
+  (14) ``If a buyer asks why we rated this batch premium, give me a short reason I can defend.''
+\item[\textbf{fix}] (15) ``This batch is heading for a poor score. What's the smallest change to its chemistry that would lift it?''
+  (16) ``If we can only adjust sulphates and acidity, how should we change them to move this batch up a grade?''
+\item[\textbf{spot}] (17) ``Flag any lab sheet that looks wrong: a typo, a broken sensor, a reading that doesn't fit.''
+  (18) ``Warn me when a batch is unlike anything we've made before, so I don't trust a prediction for it.''
+\item[\textbf{race}] (19) ``Are your picks for the panel any better than just tasting batches at random?''
+  (20) ``How does your scoring stack up against a standard off-the-shelf model?''
+\end{enumerate}
+
+\section{Methods}
+
+\emph{Treatments.} T1--T6 are an LLM writing skill $i{+}1$ on plain Python (T1, T2), scikit-learn (T3, T4)
+or the lecturer's ezr (T5, T6, given the full text of \texttt{ezr.py}); the even ones are also told
+``reuse the library and the earlier steps wherever you can''. T7 is ours, written by hand on ezr,
+reusing as much as we could. Every step defines a fixed interface (e.g.\ \texttt{guess(train, row)}),
+so one harness scores all seven.
+
+\emph{Reset protocol.} Each LLM step is one headless call, \texttt{claude -p}, model pinned to
+\texttt{claude-opus-5} (default effort), no tools, one turn, \$2 cap, run in a fresh empty folder
+outside the repo (no \texttt{CLAUDE.md}, no history, no memory). The prompt holds the CSV header, the
+background library, \emph{that trial's own} earlier steps, the step's two asks and its interface, and
+the workload (90\,s per split). No step was ever re-run or hand-edited.
+
+\emph{N and test suite.} $N=3$ repeats of T1--T6 (180 LLM calls). Five seeded 80/20 splits (1279
+train / 320 test batches) form one shared test suite: LLM repeat $r$ is scored on split $r$; T7,
+written once, on all five. A run that crashes, breaks the interface or uses over 90 CPU-seconds
+scores blank.
+
+\emph{Metrics.} \emph{Internal} metrics describe the build: new lines (non-blank lines of
+\texttt{step$N$.py} at tag \texttt{step$N$}, comments included), dollars, tokens, LLM time, blank runs.
+\emph{External} metrics say what the winemaker gets, one per skill (Table~\ref{tab:ext}; e.g.\ for
+\emph{spot}, the F1 at flagging typos we plant in 5\% of test sheets). Every comparison uses the
+lecturer's \texttt{same} (Cliff's delta and KS) and \texttt{ranks}: sort by median; a new rank starts
+only when a treatment is not \texttt{same} as its rank's leader.
+
+\emph{ezr tuning.} None. T5/T6 and T7 all use the same pinned, untuned \texttt{ezr.py}. Wine has no
+simulator, so the oracle is the data: \texttt{label(row)} reveals a held batch's true goals, one
+tasting per call. Self-tuning ezr was not attempted.
+
+\section{Results}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\linewidth]{../results/newcode.pdf}
+\caption{\% new code per step: each step's lines as a share of the treatment's ten-step total
+(median of 3 repeats; T7 one copy). Falling lines would support the Timm hypothesis; flat ones the
+rival. No line falls.}
+\label{fig:hist}
+\end{figure}
+
+\begin{table}[t]
+\caption{Internal metrics: new lines per step (median, \texttt{same} rank as subscript, 0 = fewest
+in bold); late vs early steps by \texttt{same}; cost (API-equivalent, with discarded first runs;
+\$126.57 of \$300); blank = crash, bad output or too slow.}
+\label{tab:code}
+\footnotesize\codetable
+\end{table}
+
+\begin{table}[t]
+\caption{External metrics: median (T7: of 5 splits), \texttt{same} rank (0 = best, bold).
+$\dagger$: some runs blank; T2 step 7: all three.}
+\label{tab:ext}
+\footnotesize\externaltable
+\end{table}
+
+Figure~\ref{fig:hist}; internal metrics in Table~\ref{tab:code}, external in Table~\ref{tab:ext}
+(every step's full rank table: \texttt{results/ranks.md}).
+
+\section{Discussion}
+
+\emph{Verdict: on the histogram's shape, the rival wins.} No treatment's new code shrinks. For every
+LLM treatment, steps 6--10 are \emph{bigger} than steps 1--5 (1.2--1.8$\times$, \texttt{same} says
+different). Even T7, where we tried our hardest to reuse, does not shrink: each skill needed 25--50 new lines.
+In the spec's car-yard example the first step pays for the shared machinery; here that machinery is
+ezr itself, which is given and not counted, so nothing is left for the later steps to save.
+
+\emph{But the library matters, in absolute size.} Over all ten steps, ezr ranks first among the LLM
+backgrounds (T6 2498 and T5 2781 lines, against 3566--4520), and T7 needs 380, 7--12$\times$ less.
+The instruction to reuse helped only a little: T6 beats T5 and T2 beats T1 by one rank, and T4 and
+T3 tie. On errors, reuse cut the other way: the told-to-reuse T2 and T6 had the most blank runs (5 and
+4 of 30), because importing a broken earlier step breaks every step built on it.
+
+\emph{Is the small code rubbish?} No, but it is not best either. T7 is top-ranked on picking
+exceptional batches, on choosing with 20 tastings and on the race, and bottom-ranked on guessing,
+certifying, learning on the fly, blaming and justifying. No treatment wins everywhere.
+
+\emph{Threats.} $N=3$ is the floor. At 3 values a side, \texttt{same} calls identical distributions
+``different'' about 70\% of the time in our simulations, so a rank split means ``not shown to be the
+same'', not a proven difference; the late-vs-early tests are safer (15 values a side for LLMs). T7 has
+one line count, and was written with an AI assistant that knew all ten steps in advance. We built the
+harness alongside T7 (e.g.\ spot's margin was tuned on our own planted typos). One model, and comments
+count as code. \emph{With more money} (about \$40 a repeat) we would run $N=10$ and self-tune ezr.
+
+\section*{AI Disclosure}
+
+Claude (Anthropic, via Claude Code) built the harness (splits, scorers, trial runner, tests, stats,
+figures) and drafted this report for us to review. For T7 it gave outlines and
+pseudocode and tested design options; we wrote most of T7's code (step 6 is Claude's), and the T1--T6
+code is entirely the LLM's, unedited. Errors found in Claude's work include: a \emph{remember} scorer
+that rewarded returning fewer batches; a wall-clock time limit that failed fast code when jobs ran side
+by side; a \texttt{label} lookup that crashed on a copy of a batch; \texttt{ranks} splitting ties;
+and a ``\% new code'' that fell as $1/N$ by construction.
+
+\end{document}
