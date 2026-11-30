@@ -1,0 +1,7 @@
+# LaTeX build byproducts (report.pdf is kept)
+*.aux
+*.fls
+*.fdb_latexmk
+*.out
+*.synctex.gz
+build.log
