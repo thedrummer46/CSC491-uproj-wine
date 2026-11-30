@@ -29,7 +29,7 @@ def background(kind):
         return "Use plain Python 3 and its standard library only.\n"
     if kind == "sklearn":
         return "Use Python 3 with scikit-learn (and numpy/pandas if you need them).\n"
-    ezr = (ROOT / "lib" / "ezr.py").read_text()
+    ezr = (ROOT / "lib" / "ezr.py").read_text(encoding="utf-8")
     return ("Build on this library, ezr.py. It is importable as `import ezr`.\n"
             "```python\n" + ezr + "\n```\n")
 
@@ -47,7 +47,7 @@ def prompt(t, step, repeat, spec):
         if not f.exists():
             sys.exit(f"run step{k} first: {f.relative_to(ROOT)} is missing")
         p.append(f"Earlier step {k}, importable as `import step{k}`:\n"
-                 f"```python\n{f.read_text()}\n```\n")
+                 f"```python\n{f.read_text(encoding="utf-8")}\n```\n")
     if reuse and step > 1:
         p.append("Reuse the library and the earlier steps wherever you can: "
                  "import their functions instead of rewriting them.\n")
@@ -94,7 +94,7 @@ def main():
     a.add_argument("--dry", action="store_true")           # print the prompt, spend nothing
     x = a.parse_args()
 
-    spec = json.loads((ROOT / "scripts" / "skills.json").read_text())[str(x.step)]
+    spec = json.loads((ROOT / "scripts" / "skills.json").read_text(encoding="utf-8"))[str(x.step)]
     text = prompt(x.t, x.step, x.repeat, spec)
     if x.dry:
         return print(text)
