@@ -16,6 +16,7 @@
 \authorsaddresses{}
 
 \begin{document}
+\vspace*{-2\baselineskip}
 \maketitle
 
 \noindent\textbf{Repository:} \url{https://github.com/thedrummer46/CSC491-uproj-wine}
@@ -102,7 +103,7 @@ tasting per call. Self-tuning ezr was not attempted.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.8\linewidth]{../results/newcode.pdf}
+\includegraphics[width=0.7\linewidth]{../results/newcode.pdf}
 \caption{\% new code per step: each step's lines as a share of the treatment's ten-step total
 (mean of 4 repeats; T7 one copy). Falling lines would support the Timm hypothesis; flat ones the
 rival. No line falls.}
@@ -129,18 +130,19 @@ Figure~\ref{fig:hist}; internal metrics in Table~\ref{tab:code}, external in Tab
 
 \section{Discussion}
 
-\emph{Verdict: on the histogram's shape, the rival wins.} No treatment's new code shrinks. For every
+\emph{Verdict: by our own conditions neither side wins outright; on histogram shape, Timm's prediction fails.} No treatment's new code shrinks. For every
 LLM treatment, steps 6--10 are \emph{bigger} than steps 1--5 (1.3--1.9$\times$, \texttt{same} says
 different). Even T7, where we tried our hardest to reuse, does not shrink; it stays flat (\texttt{same}),
-at 21--43 lines a skill.
+at 21--43 lines a skill. Yet the rival's conditions fail too: LLM shares rise, and the library changes total size.
 In the spec's car-yard example the first step pays for the shared machinery; here that machinery is
 ezr itself, which is given and not counted, so nothing is left for the later steps to save.
 
 \emph{But the library matters, in absolute size.} Over all ten steps, ezr ranks first among the LLM
 backgrounds (T6 1524 and T5 1892 lines, against 2332--3098), and T7 needs 337, 5--9$\times$ less.
 The instruction to reuse helped only a little: each told-to-reuse treatment beats its partner by one
-rank, with 13--19\% fewer lines. On errors, reuse cut the other way: T2, T4 and T6 failed 15 runs of
-120, three times the 5 of T1, T3 and T5; T7 failed none of 50. Some LLM code also budgets by the wall
+rank, with 13--19\% fewer lines. On errors, both cut the other way, against ``fewer errors'': reuse failed
+15 runs of 120 against 5, and ezr 11 of 80 against 5 for plain Python and 4 for scikit-learn
+(\texttt{same} on failures per trial says different); T7 failed none of 50. Some LLM code also budgets by the wall
 clock, so its answers change with machine load (a busy machine blanked 6 old scores); T7's do not.
 
 \emph{Is the small code rubbish?} No, but it is not best either. T7 is top-ranked on picking
