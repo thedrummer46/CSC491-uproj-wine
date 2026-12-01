@@ -51,7 +51,7 @@ Each treatment and split is scored in its own process, several at a time. Anythi
 python scripts/newcode.py > results/newcode.csv
 ```
 
-For each `stepN` tag, this counts the lines in every treatment's `stepN.py` as it was at that tag ("cloc per tag"), averaged over repeats, along with that step's share of the treatment's whole ladder (steps 1–10), the spec's "% new code".
+For each `stepN` tag, this counts the lines of code (no blank lines, comments or docstrings, as cloc counts them) in every treatment's `stepN.py` as it was at that tag ("cloc per tag"), averaged over repeats, along with that step's share of the treatment's whole ladder (steps 1–10), the spec's "% new code".
 
 ## Results figures and tables
 

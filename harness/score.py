@@ -457,8 +457,8 @@ def score(step, limit=LIMIT, workers=None):
             for t, rep, f, i in sorted(done, key=lambda k: (int(k[0][1:]), k[1], k[3]))]
 
 
-def main(step, limit=LIMIT):
-    rows = score(step, limit)
+def main(step, limit=LIMIT, workers=None):
+    rows = score(step, limit, workers)
     OUT.mkdir(parents=True, exist_ok=True)
     f = OUT / f"step{step}.csv"
     with open(f, "w", newline="") as fh:
@@ -472,4 +472,5 @@ def main(step, limit=LIMIT):
 
 
 if __name__ == "__main__":
-    main(int(sys.argv[1]), *(int(a) for a in sys.argv[2:3]))
+    # python -m harness.score STEP [LIMIT [WORKERS]]
+    main(int(sys.argv[1]), *(int(a) for a in sys.argv[2:4]))

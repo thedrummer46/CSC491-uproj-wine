@@ -3,10 +3,13 @@
     python scripts/newcode.py > results/newcode.csv
 
 "cloc per tag": for every tag stepN, read each treatment's stepN.py exactly
-as it was at that tag and count its lines (non-blank, the same count
-run_trial.py logs). Averaged over repeats r01..r05 (T7 has one copy).
+as it was at that tag and count its lines of functional code: as cloc's
+"code" column, blank lines, comments and docstrings are left out, so
+commenting habits don't count as code. (run_trial.py's `loc` in cost.csv is
+the older non-blank count, kept as logged.) Averaged over repeats (T7 has
+one copy).
 
-  loc      lines in stepN.py at tag stepN
+  loc      lines of code in stepN.py at tag stepN
   pct_new  100 * loc / lines in step1..step10.py (each at its own tag): this
            step's share of the treatment's whole ladder, as in the spec's
            car-yard table (150 of 333 lines = 45%). The histogram's y-axis.
@@ -14,8 +17,9 @@ run_trial.py logs). Averaged over repeats r01..r05 (T7 has one copy).
 
 A tag only needs to sit on a commit holding every treatment's stepN.py.
 """
-import re, subprocess, sys
+import ast, io, re, subprocess, sys, tokenize
 from collections import defaultdict
+from functools import lru_cache
 from statistics import mean
 
 FILE = re.compile(r"treatments/(t\d+)/(?:(r\d\d)/)?step(\d+)\.py$")
@@ -26,10 +30,32 @@ def git(*args):
                           encoding="utf-8", check=True).stdout
 
 
+SKIP = {tokenize.COMMENT, tokenize.NL, tokenize.NEWLINE, tokenize.INDENT,
+        tokenize.DEDENT, tokenize.ENCODING, tokenize.ENDMARKER}
+
+
+def code_lines(src):
+    """Lines holding code: not blank, not only a comment, not part of a
+    docstring (any statement that is just a string, as cloc counts them)."""
+    docs = set()
+    for node in ast.walk(ast.parse(src)):
+        if (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
+                and isinstance(node.value.value, str)):
+            docs.update(range(node.lineno, node.end_lineno + 1))
+    got = set()
+    for tok in tokenize.generate_tokens(io.StringIO(src).readline):
+        if tok.type in SKIP or (tok.type == tokenize.STRING and tok.start[0] in docs):
+            continue
+        got.update(range(tok.start[0], tok.end[0] + 1))
+    return len(got)
+
+
+@lru_cache(maxsize=None)
 def loc(ref, path):
-    return sum(1 for l in git("show", f"{ref}:{path}").splitlines() if l.strip())
+    return code_lines(git("show", f"{ref}:{path}"))
 
 
+@lru_cache(maxsize=None)
 def lines(ref, n):
     "{(treatment, repeat): loc of stepN.py} at REF."
     out = {}

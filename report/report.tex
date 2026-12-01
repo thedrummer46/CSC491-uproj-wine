@@ -73,7 +73,7 @@ Twenty asks in the winemaker's words, two per skill, in step order (\texttt{docs
 or the lecturer's ezr (T5, T6, given the full text of \texttt{ezr.py}); the even ones are also told
 ``reuse the library and the earlier steps wherever you can''. T7 is ours, written by hand on ezr,
 reusing as much as we could. Every step defines a fixed interface (e.g.\ \texttt{guess(train, row)}),
-so one harness scores all seven.
+so one harness scores all.
 
 \emph{Reset protocol.} Each LLM step is one headless call, \texttt{claude -p}, model pinned to
 \texttt{claude-opus-5} (default effort), no tools, one turn, \$2 cap, run in a fresh empty folder
@@ -81,17 +81,18 @@ outside the repo (no \texttt{CLAUDE.md}, no history, no memory). The prompt hold
 background library, \emph{that trial's own} earlier steps, the step's two asks and its interface, and
 the workload (90\,s per split). No step was ever re-run or hand-edited.
 
-\emph{N and test suite.} $N=3$ repeats of T1--T6 (180 LLM calls). Five seeded 80/20 splits (1279
+\emph{N and test suite.} $N=4$ repeats of T1--T6 (240 LLM calls). Five seeded 80/20 splits (1279
 train / 320 test batches) form one shared test suite: LLM repeat $r$ is scored on split $r$; T7,
 written once, on all five. A run that crashes, breaks the interface or uses over 90 CPU-seconds
 scores blank.
 
-\emph{Metrics.} \emph{Internal} metrics describe the build: new lines (non-blank lines of
-\texttt{step$N$.py} at tag \texttt{step$N$}, comments included), dollars, tokens, LLM time, blank runs.
+\emph{Metrics.} \emph{Internal} metrics describe the build: new lines (lines of code in
+\texttt{step$N$.py} at tag \texttt{step$N$}, as cloc counts them: no blank lines, comments or
+docstrings), dollars, tokens, LLM time, failed runs.
 \emph{External} metrics say what the winemaker gets, one per skill (Table~\ref{tab:ext}; e.g.\ for
 \emph{spot}, the F1 at flagging typos we plant in 5\% of test sheets). Every comparison uses the
 lecturer's \texttt{same} (Cliff's delta and KS) and \texttt{ranks}: sort by median; a new rank starts
-only when a treatment is not \texttt{same} as its rank's leader.
+when a treatment is not \texttt{same} as its rank's leader.
 
 \emph{ezr tuning.} None. T5/T6 and T7 all use the same pinned, untuned \texttt{ezr.py}. Wine has no
 simulator, so the oracle is the data: \texttt{label(row)} reveals a held batch's true goals, one
@@ -101,9 +102,9 @@ tasting per call. Self-tuning ezr was not attempted.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.9\linewidth]{../results/newcode.pdf}
+\includegraphics[width=0.8\linewidth]{../results/newcode.pdf}
 \caption{\% new code per step: each step's lines as a share of the treatment's ten-step total
-(median of 3 repeats; T7 one copy). Falling lines would support the Timm hypothesis; flat ones the
+(mean of 4 repeats; T7 one copy). Falling lines would support the Timm hypothesis; flat ones the
 rival. No line falls.}
 \label{fig:hist}
 \end{figure}
@@ -111,14 +112,14 @@ rival. No line falls.}
 \begin{table}[t]
 \caption{Internal metrics: new lines per step (median, \texttt{same} rank as subscript, 0 = fewest
 in bold); late vs early steps by \texttt{same}; cost (API-equivalent, with discarded first runs;
-\$126.57 of \$300); blank = crash, bad output or too slow.}
+\$159.06 of \$300); blank scores = failed runs.}
 \label{tab:code}
 \footnotesize\codetable
 \end{table}
 
 \begin{table}[t]
 \caption{External metrics: median (T7: of 5 splits), \texttt{same} rank (0 = best, bold).
-$\dagger$: some runs blank; T2 step 7: all three.}
+$\dagger k$: $k$ runs failed (crash, bad output, too slow); ranked on the runs that worked.}
 \label{tab:ext}
 \footnotesize\externaltable
 \end{table}
@@ -129,27 +130,27 @@ Figure~\ref{fig:hist}; internal metrics in Table~\ref{tab:code}, external in Tab
 \section{Discussion}
 
 \emph{Verdict: on the histogram's shape, the rival wins.} No treatment's new code shrinks. For every
-LLM treatment, steps 6--10 are \emph{bigger} than steps 1--5 (1.2--1.8$\times$, \texttt{same} says
-different). Even T7, where we tried our hardest to reuse, does not shrink: each skill needed 25--50 new lines.
+LLM treatment, steps 6--10 are \emph{bigger} than steps 1--5 (1.3--1.9$\times$, \texttt{same} says
+different). Even T7, where we tried our hardest to reuse, does not shrink; it stays flat (\texttt{same}),
+at 21--43 lines a skill.
 In the spec's car-yard example the first step pays for the shared machinery; here that machinery is
 ezr itself, which is given and not counted, so nothing is left for the later steps to save.
 
 \emph{But the library matters, in absolute size.} Over all ten steps, ezr ranks first among the LLM
-backgrounds (T6 2498 and T5 2781 lines, against 3566--4520), and T7 needs 380, 7--12$\times$ less.
-The instruction to reuse helped only a little: T6 beats T5 and T2 beats T1 by one rank, and T4 and
-T3 tie. On errors, reuse cut the other way: the told-to-reuse T2 and T6 had the most blank runs (5 and
-4 of 30), because importing a broken earlier step breaks every step built on it.
+backgrounds (T6 1524 and T5 1892 lines, against 2332--3098), and T7 needs 337, 5--9$\times$ less.
+The instruction to reuse helped only a little: each told-to-reuse treatment beats its partner by one
+rank, with 13--19\% fewer lines. On errors, reuse cut the other way: T2, T4 and T6 failed 15 runs of
+120, three times the 5 of T1, T3 and T5; T7 failed none of 50. Some LLM code also budgets by the wall
+clock, so its answers change with machine load (a busy machine blanked 6 old scores); T7's do not.
 
 \emph{Is the small code rubbish?} No, but it is not best either. T7 is top-ranked on picking
-exceptional batches, on choosing with 20 tastings and on the race, and bottom-ranked on guessing,
-certifying, learning on the fly, blaming and justifying. No treatment wins everywhere.
+exceptional batches, on choosing with 20 tastings and on the race, but bottom-ranked on certifying and
+blaming, and near the bottom on guessing, learning on the fly and justifying. No treatment wins everywhere.
 
-\emph{Threats.} $N=3$ is the floor. At 3 values a side, \texttt{same} calls identical distributions
-``different'' about 70\% of the time in our simulations, so a rank split means ``not shown to be the
-same'', not a proven difference; the late-vs-early tests are safer (15 values a side for LLMs). T7 has
-one line count, and was written with an AI assistant that knew all ten steps in advance. We built the
-harness alongside T7 (e.g.\ spot's margin was tuned on our own planted typos). One model, and comments
-count as code. \emph{With more money} (about \$40 a repeat) we would run $N=10$ and self-tune ezr.
+\emph{Threats.} $N=4$ is near the floor: at 3--5 values a side, \texttt{same} calls identical
+distributions ``different'' about 70\% of the time, so a rank split means only ``not shown to be the
+same''; the late-vs-early tests (20 a side) are safer. T7 has one line count, and was written with an AI assistant that knew all ten steps in advance. We built the
+harness alongside T7 (e.g.\ spot's margin was tuned on our own planted typos). Scores come from a quiet machine; one model. \emph{With more money} (about \$35 a repeat) we would run $N=10$ and self-tune ezr.
 
 \section*{AI Disclosure}
 

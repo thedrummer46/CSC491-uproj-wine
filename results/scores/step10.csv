@@ -1,24 +1,30 @@
 treatment,repeat,split,score,note,seconds
-t1,1,1,50,random same (harness better); baseline better (harness better),3.7
-t1,2,2,50,random same (harness better); baseline better (harness better),24.8
-t1,3,3,50,random same (harness better); baseline better (harness better),9.8
-t2,1,1,50,random same (harness worse); baseline better (harness better),6.6
-t2,2,2,50,random same (harness better); baseline better (harness better),8.5
-t2,3,3,50,random same (harness worse); baseline better (harness better),3.9
-t3,1,1,50,random same (harness better); baseline better (harness better),34.2
-t3,2,2,50,random better (harness worse); baseline better (harness better),18.8
-t3,3,3,100,random better (harness better); baseline better (harness better),33.0
-t4,1,1,50,random same (harness worse); baseline better (harness better),31.7
-t4,2,2,50,random better (harness worse); baseline better (harness better),21.8
-t4,3,3,50,random same (harness worse); baseline better (harness better),25.2
-t5,1,1,100,random same (harness same); baseline better (harness better),36.8
-t5,2,2,50,random better (harness same); baseline better (harness better),32.4
+t1,1,1,50,random same (harness better); baseline better (harness better),1.8
+t1,2,2,50,random same (harness better); baseline better (harness better),25.9
+t1,3,3,50,random same (harness better); baseline better (harness better),11.6
+t1,4,4,50,random same (harness worse); baseline better (harness better),2.8
+t2,1,1,50,random same (harness worse); baseline better (harness better),6.8
+t2,2,2,50,random same (harness better); baseline better (harness better),8.6
+t2,3,3,50,random same (harness worse); baseline better (harness better),4.3
+t2,4,4,100,random better (harness better); baseline better (harness better),2.8
+t3,1,1,50,random same (harness better); baseline better (harness better),35.7
+t3,2,2,50,random better (harness worse); baseline better (harness better),18.3
+t3,3,3,100,random better (harness better); baseline better (harness better),34.0
+t3,4,4,100,random worse (harness worse); baseline better (harness better),30.8
+t4,1,1,50,random same (harness worse); baseline better (harness better),33.2
+t4,2,2,50,random better (harness worse); baseline better (harness better),22.3
+t4,3,3,50,random same (harness worse); baseline better (harness better),25.6
+t4,4,4,,too slow (>90 CPU s),90.2
+t5,1,1,100,random same (harness same); baseline better (harness better),38.1
+t5,2,2,50,random better (harness same); baseline better (harness better),34.1
 t5,3,3,,UnboundLocalError: cannot access local variable 'bag' where it is not associated with a value,0.7
-t6,1,1,100,random same (harness same); baseline better (harness better),28.5
+t5,4,4,,KeyError: 'Eps',10.7
+t6,1,1,100,random same (harness same); baseline better (harness better),26.0
 t6,2,2,,NameError: name 'o' is not defined,0.4
-t6,3,3,50,random same (harness worse); baseline better (harness better),31.8
-t7,0,1,50,random better (harness same); baseline better (harness better),5.0
-t7,0,2,100,random better (harness better); baseline better (harness better),6.8
-t7,0,3,50,random better (harness same); baseline better (harness better),5.0
-t7,0,4,100,random same (harness same); baseline better (harness better),4.6
-t7,0,5,100,random same (harness same); baseline better (harness better),4.4
+t6,3,3,50,random same (harness worse); baseline better (harness better),28.4
+t6,4,4,,TypeError: '<=' not supported between instances of 'str' and 'float',21.5
+t7,0,1,50,random better (harness same); baseline better (harness better),4.4
+t7,0,2,100,random better (harness better); baseline better (harness better),4.3
+t7,0,3,50,random better (harness same); baseline better (harness better),4.1
+t7,0,4,100,random same (harness same); baseline better (harness better),4.0
+t7,0,5,100,random same (harness same); baseline better (harness better),4.0

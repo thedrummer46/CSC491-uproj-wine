@@ -2,9 +2,11 @@
 
     python scripts/report_tables.py      # writes report/tables.tex
 
-  external  per step: the business-facing score, median per treatment, with
-            its `same` rank (rank 0, the winners, in bold)
-  code      per step: lines of new code, median per treatment, with rank;
+  external  per step: the business-facing score, median per treatment over
+            the runs that worked, with its `same` rank (rank 0, the winners,
+            in bold) and, as a superscript, how many runs failed
+  code      per step: lines of code (no blanks, comments or docstrings),
+            median per treatment, with rank;
             then the whole ladder, and early (steps 1-5) vs late (6-10)
   internal  per treatment: dollars, output tokens, LLM minutes, blank runs
             (appended to the code table: lines are internal metrics too)
@@ -62,8 +64,8 @@ def cells(d, big, note=None):
 def external():
     rows = []
     for n in range(1, 11):
-        got = scores(n)
-        short = {t: r"$^\dagger$" for t, (v, k) in got.items() if 0 < len(v) < k}
+        got = scores(n)  # ranked on the runs that worked; failures shown
+        short = {t: rf"$^{{\dagger{k - len(v)}}}$" for t, (v, k) in got.items() if len(v) < k}
         skill, what = METRIC[n]
         arrow = r"$\downarrow$" if n in LOWER else r"$\uparrow$"
         rows.append(f"{n} {skill} & {what} {arrow} & " +
