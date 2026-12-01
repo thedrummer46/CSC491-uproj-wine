@@ -15,13 +15,15 @@ CSC491 shrinking-code project. Does a well-factored symbolic library (ezr) mean 
 
 ## Setup
 
+Needs Python 3.12 or later (`lib/ezr.py` uses the `type` statement).
+
 ```sh
 pip install -r requirements.txt
 ```
 
 ## Demos
 
-Each demo runs with one command, from the repo root. The demos run our hand-written T7. Swap the `7` for another treatment's number (and add `--repeat N`) to run that one instead.
+Each demo runs with one command, from the repo root. The demos run our T7. `python scripts/demo.py T STEP --repeat N` runs an LLM treatment's step instead, but those were written to the scored interface, not as demos: many print nothing when run directly (T2, T3, T4 and T6 at step 1, repeat 1), and some want arguments (T1 wants the data file: `python scripts/demo.py 1 1 data/Wine_quality.csv`). The scorer, `python -m harness.score STEP`, runs them all.
 
 | Step | Skill | Command |
 |------|-------|---------|

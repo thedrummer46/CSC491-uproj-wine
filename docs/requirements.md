@@ -3,9 +3,9 @@
 
 ## Client and data
 
-The client is a winemaker. Every batch gets a lab sheet with 11 cheap chemistry readings (acidity, sugar, chlorides, sulphur dioxide, density, pH, sulphates, and so on). Finding out how good a batch actually is takes a tasting panel, which is slow and expensive. So the winemaker wants answers from as few panel tastings as possible.
+The client is a winemaker. Every batch gets a lab sheet with 10 cheap chemistry readings (acidity, sugar, chlorides, sulphur dioxide, density, pH, sulphates, and so on). Finding out how good a batch actually is takes a tasting panel, which is slow and expensive. So the winemaker wants answers from as few panel tastings as possible.
 
-The dataset is `data/Wine_quality.csv`, from MOOT `optimize/misc/`. It has 1599 batches and 11 numeric inputs. There are two goals: `Quality+` (the panel score, higher is better) and `Alcohol-` (lower is better).
+The dataset is `data/Wine_quality.csv`, from MOOT `optimize/misc/`. It has 1599 batches, 10 numeric lab readings used as inputs, and two goals: `Quality+` (the panel score, higher is better) and `Alcohol-` (lower is better).
 
 ## The twenty asks
 
